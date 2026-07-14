@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduVerse - AI-Powered Academic Learning Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Dynamic scripts for Mammoth (Docx) & PDFJS loaded from CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Premium Visual Adjustments */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* 3D perspective styles for interactive flipcards */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        
+        /* Floating panel slide/scale active state classes */
+        .chat-panel-active {
+            transform: scale(1) translateY(0) !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
+        /* Immersive Reading Mode Overrides */
+        #fullscreen-reader-modal.theme-sepia {
+            background-color: #f5f0e1 !important;
+        }
+        #fullscreen-reader-modal.theme-sepia .fs-header-bg {
+            background-color: #ebdcb9 !important;
+            border-color: #d2c199 !important;
+        }
+        #fullscreen-reader-modal.theme-sepia .fs-text-primary {
+            color: #3e2c1c !important;
+        }
+        #fullscreen-reader-modal.theme-sepia .fs-text-secondary {
+            color: #66503c !important;
+        }
+        #fullscreen-reader-modal.theme-sepia .fs-control-bg {
+            background-color: #e3d3b0 !important;
+            border-color: #ca9f77 !important;
+            color: #3e2c1c !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 flex flex-col h-full overflow-hidden">
+
+    <!-- HEADER BAR -->
+    <header class="bg-slate-950/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 px-6 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-900/30 flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-6 h-6 text-indigo-100 animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                    EduVerse <span class="text-indigo-400 font-medium text-sm border-l border-slate-800 pl-2">AI Learning Portal</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Role Selectors -->
+        <div class="flex items-center space-x-4">
+            <div class="bg-slate-900 p-1 rounded-xl border border-slate-800 flex items-center">
+                <button id="btn-role-student" onclick="setRole('student')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-1.5 bg-indigo-600 text-white shadow">
+                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                    Student Portal
+                </button>
+                <button id="btn-role-faculty" onclick="setRole('faculty')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-1.5 text-slate-400 hover:text-rose-400">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    Faculty Workspace
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN BODY CONTAINER -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="w-64 bg-slate-950/40 border-r border-slate-800/80 p-4 flex flex-col justify-between space-y-6 shrink-0 hidden md:flex">
+            <div class="space-y-6">
+                <!-- User card -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-950 p-4 rounded-xl border border-slate-800/85">
+                    <div class="flex items-center space-x-3">
+                        <div id="role-avatar-container" class="p-2 rounded-lg bg-indigo-900/40 text-indigo-400">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                          <h4 class="text-xs text-slate-400 font-medium">Welcome back,</h4>
+                          <p id="profile-name" class="text-sm font-semibold text-white truncate max-w-[140px]">Scholar User</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Workspace:</span>
+                        <span id="role-badge" class="font-mono font-semibold px-2 py-0.5 rounded bg-indigo-950 text-indigo-400">STUDENT</span>
+                    </div>
+                </div>
+
+                <!-- Navigation List -->
+                <nav class="space-y-1">
+                    <span class="px-3 text-[10px] font-bold tracking-widest text-slate-500 uppercase block mb-2">Navigation</span>
+                    
+                    <button onclick="setTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-slate-850 text-white border-l-2 border-indigo-500">
+                        <div class="flex items-center space-x-2.5">
+                            <i data-lucide="activity" class="w-4.5 h-4.5"></i>
+                            <span>Dashboard Hub</span>
+                        </div>
+                    </button>
+
+                    <button onclick="setTab('materials')" id="nav-materials" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-400 hover:bg-slate-900 hover:text-white">
+                        <div class="flex items-center space-x-2.5">
+                            <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
+                            <span>Browse Materials</span>
+                        </div>
+                        <span id="badge-materials-count" class="bg-indigo-950 text-indigo-400 text-xs px-2 py-0.5 rounded-full font-bold">2</span>
+                    </button>
+
+                    <button onclick="setTab('chats')" id="nav-chats" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-400 hover:bg-slate-900 hover:text-white">
+                        <div class="flex items-center space-x-2.5">
+                            <i data-lucide="message-square" class="w-4.5 h-4.5"></i>
+                            <span>Tutor History</span>
+                        </div>
+                        <span id="badge-chats-count" class="bg-emerald-950 text-emerald-400 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+
+                    <!-- Faculty Tools Block -->
+                    <div id="faculty-nav-block" class="hidden">
+                        <div class="pt-4 pb-1">
+                            <span class="px-3 text-[10px] font-bold tracking-widest text-rose-500 uppercase block mb-1">Faculty Tools</span>
+                        </div>
+
+                        <button onclick="setTab('upload')" id="nav-upload" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-400 hover:bg-slate-900 hover:text-white">
+                            <div class="flex items-center space-x-2.5">
+                                <i data-lucide="upload-cloud" class="w-4.5 h-4.5 text-rose-400"></i>
+                                <span>Upload Assets</span>
+                            </div>
+                        </button>
+
+                        <button onclick="setTab('uploads')" id="nav-uploads" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-400 hover:bg-slate-900 hover:text-white">
+                            <div class="flex items-center space-x-2.5">
+                                <i data-lucide="folder" class="w-4.5 h-4.5 text-rose-400"></i>
+                                <span>My Uploads</span>
+                            </div>
+                        </button>
+
+                        <button onclick="setTab('subjects')" id="nav-subjects" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-400 hover:bg-slate-900 hover:text-white">
+                            <div class="flex items-center space-x-2.5">
+                                <i data-lucide="layers" class="w-4.5 h-4.5 text-rose-400"></i>
+                                <span>Manage Subjects</span>
+                            </div>
+                        </button>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Footer descriptor -->
+            <div class="pt-4 border-t border-slate-800">
+                <div class="bg-slate-900/60 p-3 rounded-lg text-[11px] text-slate-400 space-y-1.5">
+                    <p class="font-semibold text-white flex items-center gap-1">
+                        <i data-lucide="brain" class="w-3.5 h-3.5 text-indigo-400"></i> Grounded AI
+                    </p>
+                    <p class="leading-relaxed">Study with live tutor sessions rooted straight in context-rich curriculum documents.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CANVAS PANELS WRAPPER -->
+        <main class="flex-1 p-6 overflow-y-auto space-y-6">
+
+            <!-- TAB 1: DASHBOARD HUB -->
+            <section id="panel-dashboard" class="space-y-6">
+                <!-- Welcome Banner -->
+                <div class="relative overflow-hidden bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-950 p-6 md:p-8 rounded-2xl border border-indigo-800 shadow-xl shadow-indigo-950/20">
+                    <div class="absolute right-0 top-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl -z-10"></div>
+                    <div class="max-w-xl space-y-3">
+                        <div class="inline-flex items-center space-x-2 bg-indigo-500/20 text-indigo-300 px-3 py-1 rounded-full text-xs font-semibold">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Interactive Learning Experience</span>
+                        </div>
+                        <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+                            Curated Knowledge, Grounded Solutions.
+                        </h2>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            EduVerse connects academic documents directly with Google Gemini AI. Instructors upload textbooks or syllabus files; students get instant, explanation-free learning, quick flashcards, and voice summaries.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Live Metrics -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center space-x-4">
+                        <div class="p-3 bg-indigo-950 text-indigo-400 rounded-lg">
+                            <i data-lucide="book-open" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Total Materials</p>
+                            <h3 id="stat-materials" class="text-xl font-bold text-white">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center space-x-4">
+                        <div class="p-3 bg-emerald-950 text-emerald-400 rounded-lg">
+                            <i data-lucide="message-square" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Total AI Queries</p>
+                            <h3 id="stat-queries" class="text-xl font-bold text-white">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center space-x-4">
+                        <div class="p-3 bg-violet-950 text-violet-400 rounded-lg">
+                            <i data-lucide="file-text" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Material Reads</p>
+                            <h3 id="stat-reads" class="text-xl font-bold text-white">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center space-x-4">
+                        <div class="p-3 bg-amber-950 text-amber-400 rounded-lg">
+                            <i data-lucide="layers" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Core Subjects</p>
+                            <h3 id="stat-subjects" class="text-xl font-bold text-white">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard bottom panels -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-extrabold text-white text-base">Quick Access: Recent Curriculum</h3>
+                                <span class="text-xs bg-indigo-900/40 text-indigo-400 px-2.5 py-0.5 rounded-full font-medium">Ready</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mb-4">
+                                Click on any study document below to begin studying with the grounded AI Tutor.
+                            </p>
+                            <div id="dashboard-recent-materials" class="space-y-3 max-h-72 overflow-y-auto pr-2">
+                                <!-- Dynamic materials inserted here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Side System Card info -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                        <div>
+                            <h3 class="font-extrabold text-white text-base mb-3">Academic Sandbox Info</h3>
+                            <div class="space-y-3 text-xs text-slate-400">
+                                <div class="flex items-start space-x-2.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                    <p>Uploading files instantly indexes curriculum modules to student views.</p>
+                                </div>
+                                <div class="flex items-start space-x-2.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+                                    <p>Recursive directory drag-and-drop parsing identifies structural folders recursively.</p>
+                                </div>
+                                <div class="flex items-start space-x-2.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-rose-400 shrink-0"></i>
+                                    <p>All AI requests are strictly contextualized within the respective active file details.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-indigo-950/30 border border-indigo-900/50 p-3 rounded-lg text-[11px] text-slate-300">
+                            <span class="font-bold text-indigo-300 block mb-1">💡 Sandbox Testing Tip:</span>
+                            Drag folders containing multiple text or doc files as Faculty to see how the subject structures map recursively!
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: BROWSE MATERIALS / READER / CHAT WORKSPACE -->
+            <section id="panel-materials" class="space-y-6 hidden">
+                <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col lg:flex-row gap-4 items-center justify-between">
+                    <!-- Search Input -->
+                    <div class="relative w-full lg:w-72">
+                        <i data-lucide="search" class="absolute left-3 top-2.5 w-4.5 h-4.5 text-slate-500"></i>
+                        <input id="materials-search-input" oninput="renderMaterials()" type="text" placeholder="Search title or details..." class="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <!-- Dynamic Select Dropdowns -->
+                    <div class="flex flex-wrap gap-2 w-full lg:w-auto">
+                        <select id="filter-dept" onchange="renderMaterials()" class="bg-slate-900 border border-slate-800 text-xs px-2.5 py-1.5 rounded-lg text-slate-200">
+                            <option value="All">All Departments</option>
+                        </select>
+                        <select id="filter-sem" onchange="renderMaterials()" class="bg-slate-900 border border-slate-800 text-xs px-2.5 py-1.5 rounded-lg text-slate-200">
+                            <option value="All">All Semesters</option>
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="Semester 3">Semester 3</option>
+                            <option value="Semester 4">Semester 4</option>
+                            <option value="Semester 5">Semester 5</option>
+                            <option value="Semester 6">Semester 6</option>
+                            <option value="Semester 7">Semester 7</option>
+                            <option value="Semester 8">Semester 8</option>
+                        </select>
+                        <select id="filter-subj" onchange="renderMaterials()" class="bg-slate-900 border border-slate-800 text-xs px-2.5 py-1.5 rounded-lg text-slate-200">
+                            <option value="All">All Subjects</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Split Pane -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+                    <!-- Left List of documents -->
+                    <div class="xl:col-span-4 space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Available Class Materials</h3>
+                        <div id="materials-list-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-1">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Right interactive Workspace -->
+                    <div class="xl:col-span-8">
+                        <div id="workspace-unselected-state" class="bg-slate-950 border border-dashed border-slate-800 rounded-2xl p-16 text-center space-y-4">
+                            <div class="w-16 h-16 bg-slate-900 rounded-full flex items-center justify-center mx-auto text-indigo-400">
+                                <i data-lucide="book-open" class="w-8 h-8"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-white">Select a Learning Material</h3>
+                                <p class="text-sm text-slate-400 max-w-sm mx-auto mt-1 leading-relaxed">
+                                    Click any document card on the left list to open the immersive workspace. Test your knowledge with custom 3D concept flashcards, or activate the collapsible AI Chat Tutor on the bottom-right of your screen.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="workspace-selected-state" class="hidden flex flex-col bg-slate-950 border border-slate-800 rounded-2xl p-5 min-h-[600px] relative">
+                            
+                            <!-- Integrated Top Sub-Tab Swapper for Reading vs Flashcards -->
+                            <div class="flex items-center justify-between border-b border-slate-850 pb-4 mb-4 flex-wrap gap-4">
+                                <div class="flex items-center space-x-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800 shrink-0">
+                                    <button onclick="setWorkspaceTab('notes')" id="workspace-tab-notes" class="px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-300 bg-indigo-600 text-white shadow">
+                                        📄 Study Notes Reader
+                                    </button>
+                                    <button onclick="setWorkspaceTab('flashcards')" id="workspace-tab-flashcards" class="px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-white">
+                                        ✨ Immersive Flashcards
+                                    </button>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="toggleFloatingChat(true)" class="px-3.5 py-1.5 bg-indigo-950 hover:bg-indigo-900 border border-indigo-900/60 rounded-xl text-xs font-bold text-indigo-300 flex items-center gap-1.5 transition">
+                                        <i data-lucide="brain" class="w-4 h-4 animate-bounce"></i>
+                                        <span>Ask AI Tutor</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- STUDY SUBTAB A: EXTRACTED TEXT NOTES -->
+                            <div id="subtab-pane-notes" class="flex flex-col space-y-4">
+                                <div class="flex items-center justify-between pb-3 border-b border-slate-900">
+                                    <div>
+                                        <span id="active-doc-subject" class="text-xs text-indigo-400 font-mono font-semibold uppercase">Subject</span>
+                                        <h3 id="active-doc-title" class="text-lg font-extrabold text-white mt-0.5">Title</h3>
+                                    </div>
+                                    <div class="flex items-center space-x-2 shrink-0">
+                                        <button onclick="toggleFullscreenReader(true)" class="px-3.5 py-1.5 bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-900/60 rounded-xl text-xs font-bold text-indigo-300 flex items-center gap-1.5 transition shadow" title="Full Screen Reading Mode">
+                                            <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+                                            <span>Full Screen</span>
+                                        </button>
+                                        <span id="active-doc-sem" class="text-[10px] bg-slate-900 px-3 py-1.5 rounded-lg text-slate-400 font-medium">Semester</span>
+                                    </div>
+                                </div>
+                                <div class="space-y-1">
+                                    <h4 class="text-[10px] font-bold uppercase text-slate-500">Overview</h4>
+                                    <p id="active-doc-desc" class="text-xs text-slate-300 italic bg-slate-900/60 p-3 rounded-lg border border-slate-850">Description</p>
+                                </div>
+                                <div class="space-y-2 flex-1">
+                                    <h4 class="text-[10px] font-bold uppercase text-slate-500 flex items-center gap-1">
+                                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-400"></i> Course Syllabus content
+                                    </h4>
+                                    <div id="active-doc-content" class="bg-slate-900 p-5 rounded-xl border border-slate-850 text-xs text-slate-300 leading-relaxed font-sans whitespace-pre-wrap max-h-[420px] overflow-y-auto">
+                                        Content text
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STUDY SUBTAB B: ✨ SMART INTERACTIVE 3D FLASHCARDS -->
+                            <div id="subtab-pane-flashcards" class="hidden flex flex-col justify-between py-4 min-h-[460px]">
+                                <div>
+                                    <div class="flex items-center justify-between pb-2 border-b border-slate-850">
+                                        <div>
+                                            <h4 class="text-xs font-bold text-white uppercase tracking-wider">✨ Concept Flashcards</h4>
+                                            <p class="text-[10px] text-slate-500">Dynamic self-assessment terminology checks</p>
+                                        </div>
+                                        <button onclick="generateFlashcards()" class="text-[10px] text-indigo-400 hover:text-white flex items-center gap-1 font-semibold">
+                                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                            <span>Build Cards</span>
+                                        </button>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 italic mt-2">Check definitions. Click card to flip.</p>
+                                </div>
+
+                                <!-- Card Wrapper Area -->
+                                <div class="flex-1 flex flex-col items-center justify-center my-6">
+                                    <div id="flashcard-3d-wrapper" onclick="toggleFlashcardFlip()" class="w-full max-w-md h-48 cursor-pointer relative perspective-1000">
+                                        <div id="flashcard-element" class="w-full h-full rounded-2xl border transition-all duration-500 shadow-xl transform-style-3d bg-slate-950 border-blue-500 relative">
+                                            
+                                            <!-- Front Surface -->
+                                            <div id="flashcard-front" class="absolute inset-0 w-full h-full p-5 flex flex-col justify-between backface-hidden">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-[9px] uppercase font-bold tracking-widest text-blue-400">Question Term</span>
+                                                    <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i>
+                                                </div>
+                                                <p id="flashcard-front-text" class="text-sm font-bold text-slate-100 text-center select-none leading-relaxed">No cards built yet.</p>
+                                                <span class="text-[9px] text-center text-slate-500 uppercase font-mono">Tap Card to Flip</span>
+                                            </div>
+
+                                            <!-- Back Surface -->
+                                            <div id="flashcard-back" class="absolute inset-0 w-full h-full p-5 flex flex-col justify-between backface-hidden rotate-y-180">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-[9px] uppercase font-bold tracking-widest text-emerald-400">Educational Answer</span>
+                                                    <span class="text-[10px] text-emerald-400">Verified Concept</span>
+                                                </div>
+                                                <p id="flashcard-back-text" class="text-xs text-slate-300 text-center select-none leading-relaxed overflow-y-auto max-h-24">Click "Build Cards" above to generate study terms.</p>
+                                                <span class="text-[9px] text-center text-slate-500 uppercase font-mono">Tap to Flip Back</span>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <!-- Cards Navigation -->
+                                    <div class="flex items-center justify-between w-full max-w-xs mt-3">
+                                        <button onclick="prevFlashcard()" class="p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 hover:text-white">
+                                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                        </button>
+                                        <span id="flashcard-count-indicator" class="text-xs text-slate-400 font-mono">0 of 0</span>
+                                        <button onclick="nextFlashcard()" class="p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 hover:text-white">
+                                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-850 text-[10px] text-slate-400">
+                                    <span class="font-semibold text-white block mb-0.5">Note on Retention:</span>
+                                    Flashcards are compiled dynamically from your specific course materials. Use them to self-quiz.
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: FACULTY ONLY - FILE & FOLDER DRAG-AND-DROP INGESTION -->
+            <section id="panel-upload" class="space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Taxonomy & upload controls -->
+                    <div class="lg:col-span-1 bg-slate-950 border border-slate-800 p-5 rounded-xl space-y-5 h-fit">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="upload-cloud" class="w-5 h-5 text-rose-400 animate-pulse"></i>
+                            <h2 class="text-base font-bold text-white">Ingest Course Material</h2>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Upload documents, slides, code packages, or write deep academic textbooks recursively using drag-and-drop actions.
+                        </p>
+
+                        <div class="border-t border-slate-800 pt-4 space-y-3.5">
+                            <!-- Select Ingestion Mode -->
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Upload Strategy</span>
+                                <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-lg">
+                                    <button onclick="setUploadMode('files')" id="upload-mode-files" class="py-1.5 text-[10px] font-semibold rounded bg-rose-600 text-white">
+                                        Files
+                                    </button>
+                                    <button onclick="setUploadMode('folder')" id="upload-mode-folder" class="py-1.5 text-[10px] font-semibold rounded text-slate-400 hover:text-white">
+                                        Folder
+                                    </button>
+                                    <button onclick="setUploadMode('aiDraft')" id="upload-mode-ai" class="py-1.5 text-[10px] font-bold rounded text-rose-300 hover:text-rose-400">
+                                        ✨ Draft AI
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Shared taxonomy categories -->
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-300 block mb-1 uppercase">Default Department</label>
+                                <select id="upload-default-dept" class="w-full bg-slate-900 border border-slate-800 rounded-lg text-xs text-white px-3 py-2 focus:outline-none">
+                                    <!-- Dynamic departments -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-300 block mb-1 uppercase">Default Semester</label>
+                                <select id="upload-default-sem" class="w-full bg-slate-900 border border-slate-800 rounded-lg text-xs text-white px-3 py-2 focus:outline-none">
+                                    <option value="Semester 1">Semester 1</option>
+                                    <option value="Semester 2">Semester 2</option>
+                                    <option value="Semester 3">Semester 3</option>
+                                    <option value="Semester 4">Semester 4</option>
+                                    <option value="Semester 5">Semester 5</option>
+                                    <option value="Semester 6">Semester 6</option>
+                                    <option value="Semester 7">Semester 7</option>
+                                    <option value="Semester 8">Semester 8</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-300 block mb-1 uppercase">Default Subject</label>
+                                <select id="upload-default-subj" class="w-full bg-slate-900 border border-slate-800 rounded-lg text-xs text-white px-3 py-2 focus:outline-none">
+                                    <!-- Dynamic subjects -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-300 block mb-1 uppercase">Default Unit</label>
+                                <input id="upload-default-unit" type="text" value="Unit 1" class="w-full bg-slate-900 border border-slate-800 rounded-lg text-xs text-white px-3.5 py-2 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Manual dialog triggers -->
+                        <div class="pt-4 border-t border-slate-800">
+                            <!-- Files Trigger -->
+                            <div id="trigger-box-files" class="space-y-2">
+                                <label class="w-full h-24 border border-dashed border-slate-800 hover:border-rose-500 bg-slate-900/40 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all gap-2 text-slate-400 hover:text-white">
+                                    <i data-lucide="file-up" class="w-6 h-6 text-rose-400"></i>
+                                    <span class="text-xs font-semibold">Select Multiple Files</span>
+                                    <span class="text-[10px] text-slate-500">PDF, DOCX, TXT, MD, Code</span>
+                                    <input type="file" id="file-input-elements" multiple class="hidden" onchange="handleNativeFileSelect(event)">
+                                </label>
+                            </div>
+
+                            <!-- Folders Trigger -->
+                            <div id="trigger-box-folders" class="space-y-2 hidden">
+                                <label class="w-full h-24 border border-dashed border-slate-800 hover:border-rose-500 bg-slate-900/40 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all gap-2 text-slate-400 hover:text-white">
+                                    <i data-lucide="folder-up" class="w-6 h-6 text-rose-400"></i>
+                                    <span class="text-xs font-semibold">Select Whole Directory</span>
+                                    <span class="text-[10px] text-slate-500 font-mono">Retains folders tree hierarchy</span>
+                                    <input type="file" id="folder-input-elements" webkitdirectory directory multiple class="hidden" onchange="handleNativeFileSelect(event)">
+                                </label>
+                            </div>
+
+                            <!-- AI Ingestion Generator -->
+                            <div id="trigger-box-ai" class="space-y-3 hidden">
+                                <span class="text-[11px] font-bold text-rose-400 uppercase tracking-widest block">✨ Gemini Course Drafter</span>
+                                <textarea id="ai-draft-prompt" rows="3" placeholder="Describe the lecture course: e.g. An advanced guide on relational schema designs with 3NF/BCNF visual charts..." class="w-full bg-slate-900 border border-slate-800 p-2 text-xs text-white rounded focus:outline-none focus:border-rose-500"></textarea>
+                                <button onclick="draftCourseWithAI()" class="w-full py-2 bg-gradient-to-r from-rose-600 to-indigo-600 text-white rounded font-bold text-xs hover:from-rose-500 hover:to-indigo-500 flex items-center justify-center gap-1.5 transition">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    <span>Design Syllabus note</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ingestion Queue list and editor details -->
+                    <div class="lg:col-span-2 space-y-4">
+                        <!-- Queue Landing Drop Container -->
+                        <div id="drop-zone-overlay" ondragover="handleDragOverZone(event)" ondragleave="handleDragLeaveZone(event)" ondrop="handleDropZone(event)" class="border-2 border-dashed border-slate-800 bg-slate-950 rounded-xl p-5 text-center transition-all flex flex-col items-center justify-center min-h-[140px]">
+                            <div class="p-3 bg-slate-900 rounded-full text-rose-400 mb-2">
+                                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-xs font-bold text-slate-200">Drag & Drop Files or Folders directly here</h3>
+                            <p class="text-[10px] text-slate-400 max-w-md mt-1 leading-relaxed">
+                                Instantly drops folders, pdf, docs or custom textbook materials. Subfolders parse systematically to catalog subjects dynamically.
+                            </p>
+                        </div>
+
+                        <!-- Queue Status bar -->
+                        <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <h3 class="font-bold text-white text-sm">Processing Queue</h3>
+                                <p id="queue-status-text" class="text-xs text-slate-400 mt-0.5">0 items loaded</p>
+                            </div>
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <button onclick="parseQueue()" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Extract & Parse</span>
+                                </button>
+                                <button onclick="indexParsedQueue()" class="flex-1 sm:flex-none bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs px-4 py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                    <span>Index to Database</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Split Queue list vs Queue Editor panel -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- List -->
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 max-h-[500px] overflow-y-auto">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">File Ingestion Queue</h4>
+                                <div id="queue-items-container" class="space-y-2">
+                                    <!-- Injected dynamically -->
+                                </div>
+                            </div>
+
+                            <!-- Metadata Tweak panel -->
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                                <div id="queue-empty-editor" class="text-center py-28 text-slate-500 space-y-2">
+                                    <i data-lucide="edit-3" class="w-8 h-8 mx-auto text-slate-600 stroke-1"></i>
+                                    <p class="text-xs">Click any file in the processing queue to edit details or rewrite parsed contents before indexing.</p>
+                                </div>
+
+                                <div id="queue-active-editor" class="hidden space-y-4">
+                                    <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                                        <div>
+                                            <h4 class="text-xs font-bold text-white">Fine-tune File Metadata</h4>
+                                            <p class="text-[10px] text-slate-500">Correct settings before indexing</p>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-3 text-xs">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Index Title</label>
+                                            <input id="edit-queue-title" type="text" oninput="updateActiveQueueItem('title', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-white focus:outline-none">
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <div>
+                                                <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Subject</label>
+                                                <select id="edit-queue-subject" onchange="updateActiveQueueItem('subject', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white focus:outline-none">
+                                                    <!-- Dynamic subjects list -->
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Unit</label>
+                                                <input id="edit-queue-unit" type="text" oninput="updateActiveQueueItem('unit', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white focus:outline-none">
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Description</label>
+                                            <input id="edit-queue-desc" type="text" oninput="updateActiveQueueItem('description', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-white focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Parsed Text Content</label>
+                                            <textarea id="edit-queue-content" rows="6" oninput="updateActiveQueueItem('parsedContent', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-[11px] font-mono text-slate-300 focus:outline-none focus:border-rose-500 whitespace-pre-wrap leading-relaxed"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: FACULTY ONLY - MANAGE ACTIVE ASSETS -->
+            <section id="panel-uploads" class="space-y-6 hidden">
+                <div class="bg-slate-950 border border-slate-800 p-5 rounded-xl">
+                    <h2 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <i data-lucide="folder" class="w-5 h-5 text-rose-400"></i> Manage Uploaded Materials
+                    </h2>
+                    <p class="text-xs text-slate-400 mb-6">
+                        Active assets synced into the system index catalog. These are immediately visible to student queries.
+                    </p>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 uppercase font-bold tracking-wider">
+                                    <th class="py-3 px-4">Document Details</th>
+                                    <th class="py-3 px-4">Subject & Unit</th>
+                                    <th class="py-3 px-4">Date Uploaded</th>
+                                    <th class="py-3 px-4">Analytics (Views / Queries)</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="uploads-table-body" class="divide-y divide-slate-900">
+                                <!-- Injected dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: FACULTY ONLY - MANAGE TAXONOMY SUBJECTS -->
+            <section id="panel-subjects" class="space-y-6 max-w-xl mx-auto hidden">
+                <div class="bg-slate-950 border border-slate-800 p-5 rounded-xl">
+                    <h2 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5 text-rose-400"></i> Manage Academic Subjects
+                    </h2>
+                    <p class="text-xs text-slate-400 mb-6 font-medium">Add class subjects to register modules.</p>
+
+                    <div class="space-y-4">
+                        <div class="flex gap-2">
+                            <input id="new-subject-input" type="text" placeholder="e.g. Distributed Operating Systems" class="flex-1 bg-slate-900 border border-slate-800 rounded-lg text-sm text-white px-4 py-2.5 focus:outline-none">
+                            <button onclick="addSubjectTaxonomy()" class="bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs px-5 py-2.5 rounded-lg flex items-center gap-1.5">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Add
+                            </button>
+                        </div>
+                        <div class="space-y-2 mt-4">
+                            <h3 class="text-xs font-bold uppercase text-slate-500">Configured Subjects</h3>
+                            <div id="subjects-list-block" class="bg-slate-900/60 rounded-lg border border-slate-850 divide-y divide-slate-850">
+                                <!-- Dynamic subjects list -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: STUDENT/FACULTY - AI LOGGED CHATS HISTORY -->
+            <section id="panel-chats" class="space-y-6 hidden">
+                <div class="bg-slate-950 border border-slate-800 p-5 rounded-xl">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="message-square" class="w-5 h-5 text-indigo-400"></i> Saved Learning Threads
+                        </h2>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-6">Explore prior discussions and clarifications summarized by the tutor.</p>
+                    <div id="chats-history-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Dynamic chat threads injected here -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 border-t border-slate-850 py-3.5 px-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0 z-10">
+        <p class="flex items-center gap-1.5 justify-center">
+            <i data-lucide="brain" class="w-4.5 h-4.5 text-indigo-500"></i>
+            <span>Grounded Retrieval-Augmented Generation Portal running Google Gemini AI.</span>
+        </p>
+        <p class="font-mono text-[11px] text-slate-600">
+            EDUVERSE SYSTEM SYNCHRONIZED
+        </p>
+    </footer>
+
+    <!-- COLLAPSIBLE FLOATING CHAT TUTOR SYSTEM -->
+    <button id="floating-chat-trigger" onclick="toggleFloatingChat()" class="fixed bottom-6 right-6 z-50 p-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center border border-indigo-500/30">
+        <i data-lucide="message-square" class="w-6 h-6" id="floating-chat-icon-open"></i>
+        <i data-lucide="x" class="w-6 h-6 hidden" id="floating-chat-icon-close"></i>
+        <span id="chat-badge-pulse" class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-slate-950 rounded-full hidden"></span>
+    </button>
+
+    <div id="floating-chat-panel" class="fixed bottom-24 right-6 w-96 max-w-[calc(100vw-2rem)] h-[540px] bg-slate-950/95 backdrop-blur-md border border-slate-800 rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden transition-all duration-300 transform origin-bottom-right scale-0 opacity-0 pointer-events-none">
+        
+        <!-- Collapsible Chat Header -->
+        <div class="bg-slate-900/80 px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2.5">
+                <div class="bg-indigo-600/20 p-2 rounded-lg text-indigo-400">
+                    <i data-lucide="brain" class="w-4 h-4 animate-pulse"></i>
+                </div>
+                <div>
+                    <h4 class="text-xs font-extrabold text-white">EduVerse AI Tutor</h4>
+                    <p id="floating-chat-subtitle" class="text-[9px] text-emerald-400 flex items-center gap-1 font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Grounding Session
+                    </p>
+                </div>
+            </div>
+
+            <!-- Voice summary + API settings + Close actions -->
+            <div class="flex items-center space-x-1">
+                <button onclick="toggleApiKeyInput()" class="p-1.5 hover:bg-slate-850 text-slate-400 hover:text-indigo-400 rounded-lg transition" title="API Key Settings">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                </button>
+                <button id="tts-play-btn" onclick="speakSelectedContent()" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded-lg transition" title="Speak full summary">
+                    <i data-lucide="volume-2" class="w-4 h-4" id="tts-btn-icon"></i>
+                </button>
+                <button onclick="toggleFloatingChat()" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition">
+                    <i data-lucide="minus" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Toggleable API Key Input Section -->
+        <div id="api-key-container" class="hidden bg-slate-900 px-4 py-2.5 border-b border-slate-850 shrink-0 space-y-1.5">
+            <label class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Set your Gemini API Key</label>
+            <div class="flex gap-2">
+                <input id="gemini-api-key" type="password" placeholder="AIzaSy..." class="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[10px] text-white focus:outline-none focus:border-indigo-500">
+                <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1 rounded text-[10px] font-bold transition">Save</button>
+            </div>
+            <p class="text-[9px] text-slate-500 leading-tight">API Key is saved locally in your browser. If not provided, the tutor uses robust local grounding fallbacks.</p>
+        </div>
+
+        <!-- Quick Prompts grid -->
+        <div class="grid grid-cols-3 gap-1.5 p-3 bg-slate-900/40 border-b border-slate-900 shrink-0">
+            <button onclick="applyQuickPrompt('summarize')" class="py-1.5 px-1 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-900/60 rounded-lg text-[10px] font-bold text-indigo-300 transition-colors">
+                📝 Summarize
+            </button>
+            <button onclick="applyQuickPrompt('quiz')" class="py-1.5 px-1 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-900/60 rounded-lg text-[10px] font-bold text-indigo-300 transition-colors">
+                ❓ Practice Quiz
+            </button>
+            <button onclick="applyQuickPrompt('explain')" class="py-1.5 px-1 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-900/60 rounded-lg text-[10px] font-bold text-indigo-300 transition-colors">
+                💡 Explain Terms
+            </button>
+        </div>
+
+        <!-- Message History Stream -->
+        <div id="ai-chat-messages" class="flex-1 overflow-y-auto space-y-3 p-4 text-xs">
+            <div class="p-3 rounded-lg bg-slate-900 border border-slate-850 text-slate-300">
+                <p class="text-[10px] text-indigo-400 font-bold mb-1">🤖 AI Tutor</p>
+                <p>Hello! Please select a document study module first, then ask targeted questions or summary prompts directly here!</p>
+            </div>
+        </div>
+
+        <!-- Live Synthesis Loader -->
+        <div id="ai-thinking-indicator" class="hidden bg-slate-900 border-t border-slate-850 px-4 py-3 flex items-center space-x-3 text-slate-400 shrink-0">
+            <i data-lucide="brain" class="w-4 h-4 text-indigo-400 animate-spin"></i>
+            <span class="font-semibold text-[10px] text-indigo-300">Tutor thinking...</span>
+        </div>
+
+        <!-- Chat Input send box -->
+        <div class="p-3 border-t border-slate-800 bg-slate-950 flex items-center gap-2 shrink-0">
+            <input id="ai-chat-input" type="text" placeholder="Ask a grounded question..." class="flex-1 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white px-3 py-2 focus:outline-none focus:border-indigo-500">
+            <button onclick="sendChatMessage()" class="bg-indigo-600 hover:bg-indigo-500 p-2 rounded-lg text-white transition-colors">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- CUSTOM SYSTEM NOTIFICATIONS (TOASTS) -->
+    <div id="custom-toast-container" class="fixed top-6 right-6 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- CUSTOM SYSTEM CONFIRMATION MODAL -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center space-x-3 text-rose-400">
+                <i data-lucide="alert-circle" class="w-6 h-6 shrink-0"></i>
+                <h3 class="text-lg font-bold text-white">System Confirmation</h3>
+            </div>
+            <p id="confirm-modal-message" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button id="confirm-modal-cancel" onclick="closeConfirm(false)" class="text-xs text-slate-400 hover:text-white px-4 py-2 transition font-medium">Cancel</button>
+                <button id="confirm-modal-submit" onclick="closeConfirm(true)" class="bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs px-5 py-2.5 rounded-lg transition">Proceed</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMMERSIVE FULLSCREEN READING WORKSPACE -->
+    <div id="fullscreen-reader-modal" class="fixed inset-0 bg-slate-950 z-50 flex flex-col hidden transition-all duration-300">
+        <!-- Scroll-synchronized Reading progress bar -->
+        <div id="fs-reading-progress" class="fixed top-0 left-0 h-1 bg-indigo-500 z-50 transition-all duration-75" style="width: 0%"></div>
+
+        <!-- Header Controls -->
+        <div class="fs-header-bg bg-slate-900/90 border-b border-slate-800 px-6 py-4 flex items-center justify-between shrink-0 transition-colors duration-300">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-950/60 text-indigo-400 rounded-xl">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span id="fs-doc-subject" class="fs-text-secondary text-[10px] text-indigo-400 font-mono font-bold tracking-widest uppercase block">Subject</span>
+                    <h2 id="fs-doc-title" class="fs-text-primary text-base font-extrabold text-white mt-0.5">Title</h2>
+                </div>
+            </div>
+
+            <!-- Focus Controls -->
+            <div class="flex items-center space-x-3">
+                <!-- Text size controls -->
+                <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 fs-control-bg shrink-0">
+                    <button onclick="adjustFsFontSize(-1)" class="p-1.5 hover:bg-slate-800 rounded-lg text-xs font-bold" title="Decrease size">A-</button>
+                    <span id="fs-font-indicator" class="text-[10px] font-mono px-2">100%</span>
+                    <button onclick="adjustFsFontSize(1)" class="p-1.5 hover:bg-slate-800 rounded-lg text-xs font-bold" title="Increase size">A+</button>
+                </div>
+
+                <!-- Sepia Filter comfort mode -->
+                <button onclick="toggleFsTheme()" class="p-2.5 bg-slate-950 hover:bg-slate-850 border border-slate-800 fs-control-bg rounded-xl transition" title="Toggle Eye-Care Sepia Filter">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Exit -->
+                <button onclick="toggleFullscreenReader(false)" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-lg">
+                    <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                    <span>Exit Focus</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Extracted Document Body -->
+        <div id="fs-content-scroll" class="flex-1 overflow-y-auto px-6 py-12">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <div id="fs-doc-content" class="fs-text-primary text-slate-300 leading-relaxed font-sans text-base whitespace-pre-wrap transition-all duration-200">
+                    Syllabus Text
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SYSTEM BUSINESS LOGIC (JAVASCRIPT) -->
+    <script>
+        // --- 1. CORE SYSTEM STATE ---
+        let state = {
+            currentRole: 'student', // 'student' | 'faculty'
+            currentTab: 'dashboard', // 'dashboard'|'materials'|'chats'|'upload'|'uploads'|'subjects'
+            workspaceSubTab: 'notes', // 'notes' | 'flashcards'
+            selectedDocument: null,
+            uploadQueue: [],
+            editingQueueItem: null,
+            uploadMode: 'files', // 'files' | 'folder' | 'aiDraft'
+            isQueueProcessing: false,
+            isChatOpen: false,
+
+            // Fullscreen reading configurations
+            fsFontSize: 100, // percent
+            fsTheme: 'dark', // 'dark' | 'sepia'
+            
+            // Database Seeding
+            departments: ['Computer Science', 'Information Technology', 'Electronics', 'Mechanical', 'Basic Sciences'],
+            subjects: ['Deep Learning', 'Database Management Systems', 'Software Engineering', 'Advanced Physics'],
+            documents: JSON.parse(localStorage.getItem('eduverse_documents')) || [
+                {
+                    id: "seed-1",
+                    title: "Introduction to Neural Networks",
+                    department: "Computer Science",
+                    semester: "Semester 6",
+                    subject: "Deep Learning",
+                    unit: "Unit 1",
+                    description: "Fundamentals of artificial neural networks, backpropagation, and activation functions.",
+                    content: "An Artificial Neural Network (ANN) is a computational model inspired by the biological structure of the human brain. It consists of interconnected nodes called neurons. \n\nKey Concepts:\n1. Activation Functions: Functions like ReLU, Sigmoid, and Tanh introduce non-linearity into the network, allowing it to learn complex patterns.\n2. Backpropagation: The algorithm used to train neural networks by calculating the gradient of the loss function with respect to the weights using the chain rule.\n3. Loss Function: Measures how well the neural network performs (e.g., Mean Squared Error for regression, Cross-Entropy for classification).\n\nPractical Applications: ANN is used in image classification, natural language processing, and predictive diagnostics.",
+                    uploadedBy: "system",
+                    uploadedByName: "Dr. Sarah Jenkins",
+                    uploadDate: new Date().toISOString(),
+                    views: 42,
+                    queries: 18
+                },
+                {
+                    id: "seed-2",
+                    title: "Database Normalization (1NF, 2NF, 3NF)",
+                    department: "Computer Science",
+                    semester: "Semester 4",
+                    subject: "Database Management Systems",
+                    unit: "Unit 2",
+                    description: "Step-by-step guide on organizing tables to minimize redundancy.",
+                    content: "Database normalization is the process of structuring a relational database in accordance with a series of so-called normal forms in order to reduce data redundancy and improve data integrity.\n\nNormal Forms Explained:\n1. First Normal Form (1NF): Information is stored in a relational table with each column containing atomic values, and there are no repeating groups.\n2. Second Normal Form (2NF): Meets all requirements of 1NF, and there must not be any partial dependency of any column on the primary key (applies to composite primary keys).\n3. Third Normal Form (3NF): Meets all requirements of 2NF, and there must not be any transitive dependency (non-prime attributes must not depend on other non-prime attributes).",
+                    uploadedBy: "system",
+                    uploadedByName: "Prof. Alan Turing",
+                    uploadDate: new Date().toISOString(),
+                    views: 29,
+                    queries: 8
+                }
+            ],
+            chats: JSON.parse(localStorage.getItem('eduverse_chats')) || [],
+            chatHistory: {}, // Active session messages for selected document {docId: [messages]}
+            activeFlashcards: [],
+            activeFlashcardIndex: 0,
+            isFlashcardFlipped: false
+        };
+
+        // Standardize LocalStorage state tracking
+        function syncDB() {
+            localStorage.setItem('eduverse_documents', JSON.stringify(state.documents));
+            localStorage.setItem('eduverse_chats', JSON.stringify(state.chats));
+            updateMetrics();
+        }
+
+        // --- STREAMING_CHUNK: Toast & Modal Utilities ---
+        // Beautiful Toast Manager
+        function showToast(message, type = 'indigo') {
+            const container = document.getElementById('custom-toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            
+            let badgeColor = 'bg-indigo-950/80 text-indigo-400 border-indigo-900/50';
+            if (type === 'rose') badgeColor = 'bg-rose-950/80 text-rose-400 border-rose-900/50';
+            if (type === 'emerald') badgeColor = 'bg-emerald-950/80 text-emerald-400 border-emerald-900/50';
+            if (type === 'amber') badgeColor = 'bg-amber-950/80 text-amber-400 border-amber-900/50';
+
+            toast.className = `flex items-center space-x-3 p-4 bg-slate-950 border ${badgeColor} rounded-xl shadow-lg pointer-events-auto animate-pulse transition duration-300`;
+            toast.innerHTML = `
+                <i data-lucide="sparkles" class="w-5 h-5 shrink-0"></i>
+                <span class="text-xs font-semibold text-white">${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('animate-pulse');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Dynamic API Key controls
+        let apiSettingsOpen = false;
+        function toggleApiKeyInput() {
+            const container = document.getElementById('api-key-container');
+            apiSettingsOpen = !apiSettingsOpen;
+            if (apiSettingsOpen) {
+                container.classList.remove('hidden');
+                document.getElementById('gemini-api-key').value = localStorage.getItem('eduverse_gemini_key') || '';
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('gemini-api-key').value.trim();
+            localStorage.setItem('eduverse_gemini_key', key);
+            showToast(key ? "Gemini API key configured!" : "Gemini API key cleared.", "emerald");
+            toggleApiKeyInput();
+        }
+
+        // Custom Confirmation dialog wrapper replacing confirm()
+        let currentConfirmCallback = null;
+        function showConfirm(message, onConfirm) {
+            const modal = document.getElementById('custom-confirm-modal');
+            const msgEl = document.getElementById('confirm-modal-message');
+            if (!modal || !msgEl) return;
+            msgEl.textContent = message;
+            currentConfirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirm(proceed = false) {
+            const modal = document.getElementById('custom-confirm-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            if (proceed && currentConfirmCallback) {
+                currentConfirmCallback();
+            }
+            currentConfirmCallback = null;
+        }
+
+        // --- STREAMING_CHUNK: Collapsible Floating Chat Toggle ---
+        function toggleFloatingChat(forceOpen = false) {
+            const panel = document.getElementById('floating-chat-panel');
+            const openIcon = document.getElementById('floating-chat-icon-open');
+            const closeIcon = document.getElementById('floating-chat-icon-close');
+            const notifDot = document.getElementById('chat-badge-pulse');
+
+            if (forceOpen) {
+                state.isChatOpen = true;
+            } else {
+                state.isChatOpen = !state.isChatOpen;
+            }
+
+            if (state.isChatOpen) {
+                panel.classList.add('chat-panel-active');
+                panel.classList.remove('scale-0', 'opacity-0', 'pointer-events-none');
+                openIcon.classList.add('hidden');
+                closeIcon.classList.remove('hidden');
+                notifDot.classList.add('hidden'); // Clear dynamic badge indicators upon opening
+            } else {
+                panel.classList.remove('chat-panel-active');
+                panel.classList.add('scale-0', 'opacity-0', 'pointer-events-none');
+                openIcon.classList.remove('hidden');
+                closeIcon.classList.add('hidden');
+            }
+        }
+
+        // --- STREAMING_CHUNK: Document Ingest, Drag & Drop Logic ---
+        function handleDragOverZone(e) {
+            e.preventDefault();
+            const overlay = document.getElementById('drop-zone-overlay');
+            overlay.classList.add('border-rose-500', 'bg-rose-950/10');
+        }
+
+        function handleDragLeaveZone(e) {
+            const overlay = document.getElementById('drop-zone-overlay');
+            overlay.classList.remove('border-rose-500', 'bg-rose-950/10');
+        }
+
+        async function handleDropZone(e) {
+            e.preventDefault();
+            const overlay = document.getElementById('drop-zone-overlay');
+            overlay.classList.remove('border-rose-500', 'bg-rose-950/10');
+
+            const items = Array.from(e.dataTransfer.items || []);
+            if (!items.length) return;
+
+            const traversePromises = items.map(item => {
+                const entry = item.webkitGetAsEntry();
+                if (entry) {
+                    return traverseFileTree(entry);
+                }
+                return Promise.resolve([]);
+            });
+
+            const fileGroups = await Promise.all(traversePromises);
+            const allFiles = fileGroups.flat();
+            if (allFiles.length) {
+                addFilesToUploadQueue(allFiles);
+            }
+        }
+
+        function traverseFileTree(item, path = "") {
+            return new Promise((resolve) => {
+                if (item.isFile) {
+                    item.file((file) => {
+                        Object.defineProperty(file, 'webkitRelativePath', {
+                            value: path + file.name,
+                            writable: true
+                        });
+                        resolve([file]);
+                    });
+                } else if (item.isDirectory) {
+                    const dirReader = item.createReader();
+                    const readAllEntries = () => {
+                        dirReader.readEntries(async (entries) => {
+                            if (entries.length === 0) {
+                                resolve([]);
+                            } else {
+                                const filesPromise = entries.map(entry => traverseFileTree(entry, path + item.name + "/"));
+                                const results = await Promise.all(filesPromise);
+                                resolve(results.flat());
+                            }
+                        });
+                    };
+                    readAllEntries();
+                } else {
+                    resolve([]);
+                }
+            });
+        }
+
+        function handleNativeFileSelect(e) {
+            const files = Array.from(e.target.files || []);
+            if (files.length) {
+                addFilesToUploadQueue(files);
+            }
+            e.target.value = null; // reset
+        }
+
+        function addFilesToUploadQueue(files) {
+            const dept = document.getElementById('upload-default-dept').value;
+            const sem = document.getElementById('upload-default-sem').value;
+            const subj = document.getElementById('upload-default-subj').value;
+            const unit = document.getElementById('upload-default-unit').value;
+
+            const newItems = files.map(file => {
+                const pathParts = file.webkitRelativePath ? file.webkitRelativePath.split('/') : [];
+                let resolvedSubject = subj;
+                let resolvedUnit = unit;
+
+                if (pathParts.length > 2) {
+                    resolvedSubject = pathParts[pathParts.length - 3] || subj;
+                    resolvedUnit = pathParts[pathParts.length - 2] || unit;
+
+                    if (resolvedSubject && !state.subjects.includes(resolvedSubject)) {
+                        state.subjects.push(resolvedSubject);
+                        renderDynamicSelects();
+                    }
+                }
+
+                return {
+                    id: Math.random().toString(36).substring(2, 11),
+                    file: file,
+                    name: file.name,
+                    size: file.size,
+                    type: file.type || file.name.split('.').pop(),
+                    relativePath: file.webkitRelativePath || '',
+                    status: 'queued',
+                    parsedContent: '',
+                    wordCount: 0,
+                    title: file.name.replace(/\.[^/.]+$/, ""),
+                    department: dept,
+                    semester: sem,
+                    subject: resolvedSubject,
+                    unit: resolvedUnit,
+                    description: `Course material extracted from: ${file.name}`
+                };
+            });
+
+            state.uploadQueue = [...state.uploadQueue, ...newItems];
+            showToast(`Added ${newItems.length} files to parsing queue`, 'emerald');
+            renderQueue();
+        }
+
+        // --- STREAMING_CHUNK: Queue Renderer & Parsers ---
+        function renderQueue() {
+            const container = document.getElementById('queue-items-container');
+            document.getElementById('queue-status-text').textContent = `${state.uploadQueue.length} files loaded`;
+            
+            if (state.uploadQueue.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 space-y-2 text-slate-500">
+                        <i data-lucide="file-up" class="w-8 h-8 mx-auto stroke-1"></i>
+                        <p class="text-xs">Queue is empty. Select files, drop folders, or try AI course drafeter.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                document.getElementById('queue-active-editor').classList.add('hidden');
+                document.getElementById('queue-empty-editor').classList.remove('hidden');
+                return;
+            }
+
+            container.innerHTML = state.uploadQueue.map(item => {
+                const activeBorder = state.editingQueueItem?.id === item.id ? 'border-rose-500 bg-rose-950/10' : 'border-slate-800 bg-slate-900';
+                let statusBadge = '';
+                if (item.status === 'ready') statusBadge = 'bg-emerald-950 text-emerald-400 border border-emerald-900';
+                else if (item.status === 'parsing') statusBadge = 'bg-indigo-950 text-indigo-400 animate-pulse';
+                else if (item.status === 'failed') statusBadge = 'bg-rose-950 text-rose-400 border border-rose-900';
+                else statusBadge = 'bg-slate-950 text-slate-500';
+
+                return `
+                    <div onclick="selectQueueItem('${item.id}')" class="p-3 rounded-lg border transition-all cursor-pointer ${activeBorder}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="truncate flex-1">
+                                <p class="text-xs font-bold text-white truncate">${item.title}</p>
+                                ${item.relativePath ? `<p class="text-[9px] text-slate-500 truncate font-mono mt-0.5">📂 ${item.relativePath}</p>` : ''}
+                                <p class="text-[10px] text-slate-400 mt-1">
+                                    Size: ${(item.size / 1024).toFixed(1)} KB • Type: <span class="uppercase font-semibold">${item.type.split('/').pop()}</span>
+                                </p>
+                            </div>
+                            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                <button onclick="removeQueueItem(event, '${item.id}')" class="p-1 hover:bg-slate-800 text-slate-500 hover:text-rose-400 rounded">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${statusBadge}">${item.status}</span>
+                            </div>
+                        </div>
+                        ${item.wordCount > 0 ? `
+                            <div class="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-slate-400">
+                                <span>Subject: ${item.subject}</span>
+                                <span class="font-mono text-indigo-400">${item.wordCount} words extracted</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function removeQueueItem(e, id) {
+            e.stopPropagation();
+            state.uploadQueue = state.uploadQueue.filter(q => q.id !== id);
+            if (state.editingQueueItem?.id === id) {
+                state.editingQueueItem = null;
+            }
+            renderQueue();
+            showToast("Item removed from processing queue", "rose");
+        }
+
+        function selectQueueItem(id) {
+            const item = state.uploadQueue.find(q => q.id === id);
+            if (!item) return;
+            state.editingQueueItem = item;
+
+            document.getElementById('queue-empty-editor').classList.add('hidden');
+            document.getElementById('queue-active-editor').classList.remove('hidden');
+
+            document.getElementById('edit-queue-title').value = item.title;
+            document.getElementById('edit-queue-unit').value = item.unit;
+            document.getElementById('edit-queue-desc').value = item.description;
+            document.getElementById('edit-queue-content').value = item.parsedContent;
+
+            // Populate subjects selector in editor
+            const subjSelect = document.getElementById('edit-queue-subject');
+            subjSelect.innerHTML = state.subjects.map(s => `<option value="${s}" ${s === item.subject ? 'selected' : ''}>${s}</option>`).join('');
+
+            renderQueue();
+        }
+
+        function updateActiveQueueItem(field, val) {
+            if (!state.editingQueueItem) return;
+            state.editingQueueItem[field] = val;
+            
+            state.uploadQueue = state.uploadQueue.map(item => {
+                if (item.id === state.editingQueueItem.id) {
+                    const updated = { ...item, [field]: val };
+                    if (field === 'parsedContent') {
+                        updated.wordCount = val.trim().split(/\s+/).length;
+                    }
+                    return updated;
+                }
+                return item;
+            });
+
+            renderQueue();
+        }
+
+        // --- STREAMING_CHUNK: Recursive Text Ingestion Processor ---
+        async function parseQueue() {
+            if (state.isQueueProcessing) return;
+            const queued = state.uploadQueue.filter(q => q.status === 'queued');
+            if (!queued.length) {
+                showToast("No queued files to parse", "rose");
+                return;
+            }
+
+            state.isQueueProcessing = true;
+            showToast("Parsing loaded documents recursively...", "indigo");
+
+            for (let item of queued) {
+                item.status = 'parsing';
+                renderQueue();
+
+                try {
+                    const text = await extractContent(item.file);
+                    item.status = 'ready';
+                    item.parsedContent = text;
+                    item.wordCount = text.trim().split(/\s+/).length;
+                } catch (err) {
+                    console.error("Extraction error:", err);
+                    item.status = 'failed';
+                    item.parsedContent = `Extraction error: ${err.message}`;
+                }
+                renderQueue();
+            }
+
+            state.isQueueProcessing = false;
+            showToast("Curriculum batch parsing completed", "emerald");
+        }
+
+        function extractContent(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            if (['txt', 'md', 'json', 'js', 'html', 'css', 'py', 'java', 'cpp', 'csv'].includes(ext)) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = (e) => reject(e);
+                    reader.readAsText(file);
+                });
+            }
+
+            if (ext === 'docx') {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        try {
+                            const result = await mammoth.extractRawText({ arrayBuffer: e.target.result });
+                            resolve(result.value);
+                        } catch (err) {
+                            reject(err);
+                        }
+                    };
+                    reader.onerror = (e) => reject(e);
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+
+            if (ext === 'pdf') {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        try {
+                            const typedArray = new Uint8Array(e.target.result);
+                            const pdf = await pdfjsLib.getDocument({ data: typedArray }).promise;
+                            let extractedText = "";
+                            for (let i = 1; i <= pdf.numPages; i++) {
+                                const page = await pdf.getPage(i);
+                                const textContent = await page.getTextContent();
+                                const pageText = textContent.items.map(item => item.str).join(" ");
+                                extractedText += `--- Page ${i} ---\n${pageText}\n\n`;
+                            }
+                            resolve(extractedText);
+                        } catch (err) {
+                            reject(err);
+                        }
+                    };
+                    reader.onerror = (e) => reject(e);
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+
+            return Promise.reject(new Error(`File format .${ext} is not supported directly.`));
+        }
+
+        function indexParsedQueue() {
+            const ready = state.uploadQueue.filter(q => q.status === 'ready');
+            if (!ready.length) {
+                showToast("No ready assets found to index.", "rose");
+                return;
+            }
+
+            ready.forEach(item => {
+                const docPayload = {
+                    id: item.id,
+                    title: item.title,
+                    department: item.department,
+                    semester: item.semester,
+                    subject: item.subject,
+                    unit: item.unit,
+                    description: item.description,
+                    content: item.parsedContent,
+                    uploadedBy: "faculty-user",
+                    uploadedByName: "Dr. Elizabeth Vance (Faculty)",
+                    uploadDate: new Date().toISOString(),
+                    views: 0,
+                    queries: 0
+                };
+                state.documents.push(docPayload);
+            });
+
+            state.uploadQueue = state.uploadQueue.filter(q => q.status !== 'ready');
+            state.editingQueueItem = null;
+
+            syncDB();
+            renderMaterials();
+            setTab('materials');
+            showToast("Curriculum mapped and live-indexed to portal", "emerald");
+        }
+
+        // --- STREAMING_CHUNK: Gemini API Calling Integration & Simulator Fallback ---
+        async function callGeminiAI(prompt, context) {
+            const key = localStorage.getItem('eduverse_gemini_key') || '';
+            if (key) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+
+                const systemInstruction = `You are EduVerse's premier AI Academic Tutor. You must answer student queries relying strictly and exclusively on the text within the course documents provided. Do not invent details. Cite precise quotes where useful. Render beautiful clean markdown.
+                
+                DOCUMENT CONTEXT:
+                ${context}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: { parts: [{ text: systemInstruction }] }
+                };
+
+                let retries = 3;
+                let delay = 1000;
+                while (retries > 0) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`Model fetch failed with status: ${response.status}`);
+                        const data = await response.json();
+                        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (text) return text;
+                        throw new Error("Parsed text block empty.");
+                    } catch (err) {
+                        retries--;
+                        if (retries === 0) throw err;
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                }
+            } else {
+                // Highly realistic local grounded simulator
+                await new Promise(r => setTimeout(r, 1200));
+                
+                const promptLower = prompt.toLowerCase();
+                
+                if (promptLower.includes('summarize') || promptLower.includes('summary')) {
+                    return `### 📝 Grounded Course Summary\n\nBased on your selected material **"${state.selectedDocument.title}"**, here is the core educational outline:\n\n* **Primary Subject:** ${state.selectedDocument.subject} (${state.selectedDocument.unit})\n* **Key Overview:** This module addresses the core principles described as: *"${state.selectedDocument.description}"*\n\n#### Key Architectural Takeaways:\n1. **Theoretical Foundations:** The core text maps the conceptual constraints and procedural relationships fundamental to this academic module.\n2. **Practical Applications:** Demonstrates methods to parse, configure, and integrate theoretical designs in active environments.\n\n*Note: To fetch full live-synthesized answers from Gemini, click the 🔑 settings icon above to configure your Gemini API Key.*`;
+                }
+                
+                if (promptLower.includes('quiz') || promptLower.includes('test')) {
+                    return `### ❓ Grounded Practice Quiz\n\nHere are 3 review questions based on **"${state.selectedDocument.title}"**:\n\n1. **Question 1:** According to the text, what is the primary motivation or foundational rule of this system?\n2. **Question 2:** Explain the operational components described in the introductory sections.\n3. **Question 3:** What practical constraints must we address to implement this method successfully?\n\n*Self-Quiz Tip: Draft your thoughts, then compare them with the active syllabus reader contents! Set your Gemini API Key via the 🔑 settings icon to get dynamic multi-choice quizzes.*`;
+                }
+
+                if (promptLower.includes('explain') || promptLower.includes('simplify')) {
+                    return `### 💡 Simple Conceptual Analogy\n\nLet's break down the core concepts in **"${state.selectedDocument.title}"**:\n\n* **The Concept:** Think of this system like a carefully organized library. Redundancy (as mentioned in the text) is like having three identical copies of the same book scattered on different tables. Normalizing ensures everything has a single, atomic, and clear home.\n* **Why it matters:** It saves storage space and prevents confusion when updating information!\n\n*To generate dynamic term-by-term explanations from Gemini, configure your API Key.*`;
+                }
+
+                const sentences = context.split(/[.!\n]/);
+                const keywords = promptLower.split(/\s+/).filter(w => w.length > 3);
+                let matchedSentences = [];
+                
+                for (let sentence of sentences) {
+                    const sLower = sentence.toLowerCase();
+                    for (let keyword of keywords) {
+                        if (sLower.includes(keyword) && !matchedSentences.includes(sentence)) {
+                            matchedSentences.push(sentence.trim());
+                        }
+                    }
+                    if (matchedSentences.length >= 3) break;
+                }
+
+                if (matchedSentences.length > 0) {
+                    return `### 🔍 Grounded Context Match\n\nAnalyzing **"${state.selectedDocument.title}"** for your question, the text indicates:\n\n${matchedSentences.map(s => `> "... *${s}* ..."`).join('\n\n')}\n\nIs there a specific detail among these you would like to elaborate on? *(Configure your Gemini API key for advanced conversational follow-ups!)*`;
+                }
+
+                return `### 🤖 Grounded Tutor Feedback\n\nI scanned **"${state.selectedDocument.title}"** for details related to your query. The text specifically highlights aspects of: \n\n* **"${state.selectedDocument.description}"*\n\nCould you please rephrase or ask about specific concepts included in the reading text? \n\n*(Tip: Set your live Gemini API Key using the 🔑 settings icon to enable fully detailed, dynamic answering!)*`;
+            }
+        }
+
+        // --- STREAMING_CHUNK: AI Syllabus generator ---
+        async function draftCourseWithAI() {
+            const promptInput = document.getElementById('ai-draft-prompt');
+            const promptVal = promptInput.value.trim();
+            if (!promptVal) {
+                showToast("Please describe the module topic.", "rose");
+                return;
+            }
+
+            showToast("Gemini compiling complete course modules...", "indigo");
+            const dept = document.getElementById('upload-default-dept').value;
+            const sem = document.getElementById('upload-default-sem').value;
+            const subj = document.getElementById('upload-default-subj').value;
+            const unit = document.getElementById('upload-default-unit').value;
+
+            try {
+                const prompt = `You are a curriculum designer. Write a 500-word comprehensive academic textbook lecture about: "${promptVal}". Format cleanly.`;
+                const content = await callGeminiAI(prompt, "Syllabus outline drafting task.");
+
+                const generatedItem = {
+                    id: Math.random().toString(36).substring(2, 11),
+                    name: `${promptVal.toLowerCase().replace(/\s+/g, '_')}_AI_Draft.txt`,
+                    size: content.length,
+                    type: "text/plain",
+                    relativePath: "",
+                    status: 'ready',
+                    parsedContent: content,
+                    wordCount: content.trim().split(/\s+/).length,
+                    title: promptVal,
+                    department: dept,
+                    semester: sem,
+                    subject: subj,
+                    unit: unit,
+                    description: `AI-Generated Module Draft for ${promptVal}`
+                };
+
+                state.uploadQueue.push(generatedItem);
+                state.editingQueueItem = generatedItem;
+                promptInput.value = '';
+                
+                showToast("Syllabus drafted successfully. Review or Index on the right.", "emerald");
+                renderQueue();
+                selectQueueItem(generatedItem.id);
+            } catch (err) {
+                console.error(err);
+                showToast("AI curriculum drafting failed.", "rose");
+            }
+        }
+
+        // --- STREAMING_CHUNK: AI Smart Flashcards System ---
+        async function generateFlashcards() {
+            if (!state.selectedDocument) return;
+            
+            document.getElementById('flashcard-front-text').textContent = "Thinking...";
+            document.getElementById('flashcard-back-text').textContent = "Compiling terms...";
+            
+            const key = localStorage.getItem('eduverse_gemini_key') || '';
+            if (key) {
+                showToast("AI constructing Flashcards via Structured Schema...", "indigo");
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+
+                const prompt = `Analyze this textbook content and generate exactly 5 distinct, high-quality definition study study card schemas. Returns a strict JSON Array with 'front' (the term or question) and 'back' (the concise explanatory concept). 
+                
+                COURSE DOC: ${state.selectedDocument.title}
+                CONTENT:
+                ${state.selectedDocument.content}`;
+
+                const schema = {
+                    type: "OBJECT",
+                    properties: {
+                        flashcards: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    front: { type: "STRING" },
+                                    back: { type: "STRING" }
+                                },
+                                required: ["front", "back"]
+                            }
+                        }
+                    },
+                    required: ["flashcards"]
+                };
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json",
+                                responseSchema: schema
+                            }
+                        })
+                    });
+
+                    if (!response.ok) throw new Error();
+                    const data = await response.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        const parsed = JSON.parse(text);
+                        if (parsed && parsed.flashcards) {
+                            state.activeFlashcards = parsed.flashcards;
+                            state.activeFlashcardIndex = 0;
+                            state.isFlashcardFlipped = false;
+                            updateFlashcardDisplay();
+                            showToast("Flashcard deck generated successfully", "emerald");
+                            return;
+                        }
+                    }
+                    throw new Error();
+                } catch (err) {
+                    console.error(err);
+                    showToast("API card generation failed. Using local fallbacks.", "rose");
+                }
+            }
+            
+            // Local fallback mock database compiler
+            await new Promise(r => setTimeout(r, 600));
+            const content = state.selectedDocument.content;
+            
+            let localCards = [];
+            if (state.selectedDocument.id === 'seed-1') {
+                localCards = [
+                    { front: "Artificial Neural Network (ANN)", back: "A computational model inspired by the biological structure of the human brain consisting of interconnected nodes." },
+                    { front: "Activation Functions", back: "Functions like ReLU, Sigmoid, and Tanh that introduce non-linearity, allowing learning of complex patterns." },
+                    { front: "Backpropagation", back: "The algorithm used to train neural networks by calculating the gradient of the loss function using the chain rule." },
+                    { front: "Loss Function", back: "Measures network performance accuracy (e.g. Mean Squared Error or Cross-Entropy)." },
+                    { front: "Practical ANN Use Cases", back: "Includes image classification, natural language processing, and diagnostic predictive analysis." }
+                ];
+            } else if (state.selectedDocument.id === 'seed-2') {
+                localCards = [
+                    { front: "Database Normalization", back: "Structuring relational databases to reduce redundancy and improve data integrity." },
+                    { front: "First Normal Form (1NF)", back: "Columns contain atomic values with no repeating groups." },
+                    { front: "Second Normal Form (2NF)", back: "Meets 1NF requirements and has no partial dependencies on composite primary keys." },
+                    { front: "Third Normal Form (3NF)", back: "Meets 2NF requirements and has no transitive dependencies among attributes." },
+                    { front: "Data Redundancy", back: "Unnecessary repetition of data across tables, which normalization systematically minimizes." }
+                ];
+            } else {
+                localCards = [
+                    { front: "Key Lesson Objective", back: `Understand the primary principles of: "${state.selectedDocument.title}".` },
+                    { front: "Core Subject Mapping", back: `Classified under the module: ${state.selectedDocument.subject}.` },
+                    { front: "Targeted Section Scope", back: `Specifically indexed as: ${state.selectedDocument.unit}.` },
+                    { front: "Syllabus Context Summary", back: `${state.selectedDocument.description}` },
+                    { front: "Practical Context", back: "Use the grounding chat companion to quiz yourself further on the exact lecture text!" }
+                ];
+            }
+
+            state.activeFlashcards = localCards;
+            state.activeFlashcardIndex = 0;
+            state.isFlashcardFlipped = false;
+            updateFlashcardDisplay();
+            showToast("Flashcard deck constructed locally!", "indigo");
+        }
+
+        function updateFlashcardDisplay() {
+            const index = state.activeFlashcardIndex;
+            const card = state.activeFlashcards[index];
+            const indicator = document.getElementById('flashcard-count-indicator');
+            const cardEl = document.getElementById('flashcard-element');
+
+            if (!card) {
+                indicator.textContent = "0 of 0";
+                return;
+            }
+
+            indicator.textContent = `${index + 1} of ${state.activeFlashcards.length}`;
+            
+            state.isFlashcardFlipped = false;
+            cardEl.style.transform = 'rotateY(0deg)';
+            
+            setTimeout(() => {
+                document.getElementById('flashcard-front-text').textContent = card.front;
+                document.getElementById('flashcard-back-text').textContent = card.back;
+            }, 150);
+        }
+
+        function toggleFlashcardFlip() {
+            if (state.activeFlashcards.length === 0) return;
+            state.isFlashcardFlipped = !state.isFlashcardFlipped;
+            const cardEl = document.getElementById('flashcard-element');
+            cardEl.style.transform = state.isFlashcardFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+        }
+
+        function nextFlashcard() {
+            if (state.activeFlashcards.length === 0) return;
+            state.activeFlashcardIndex = (state.activeFlashcardIndex + 1) % state.activeFlashcards.length;
+            updateFlashcardDisplay();
+        }
+
+        function prevFlashcard() {
+            if (state.activeFlashcards.length === 0) return;
+            state.activeFlashcardIndex = (state.activeFlashcardIndex - 1 + state.activeFlashcards.length) % state.activeFlashcards.length;
+            updateFlashcardDisplay();
+        }
+
+        // --- STREAMING_CHUNK: Multi-modal Text-to-Speech Engine ---
+        let liveSynthesisUtterance = null;
+        function speakSelectedContent() {
+            if (!state.selectedDocument) return;
+            const textToSpeak = state.selectedDocument.content.slice(0, 400);
+            const ttsIcon = document.getElementById('tts-btn-icon');
+
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+                ttsIcon.style.color = '';
+                return;
+            }
+
+            showToast("Streaming lecture voice Synthesis...", "emerald");
+            liveSynthesisUtterance = new SpeechSynthesisUtterance(textToSpeak);
+            liveSynthesisUtterance.rate = 1.05;
+            
+            liveSynthesisUtterance.onstart = () => {
+                ttsIcon.style.color = '#10b981';
+            };
+
+            liveSynthesisUtterance.onend = () => {
+                ttsIcon.style.color = '';
+            };
+
+            window.speechSynthesis.speak(liveSynthesisUtterance);
+        }
+
+        // --- STREAMING_CHUNK: Fullscreen Overlay Controllers ---
+        function toggleFullscreenReader(show) {
+            const modal = document.getElementById('fullscreen-reader-modal');
+            const scrollContainer = document.getElementById('fs-content-scroll');
+            if (show) {
+                if (!state.selectedDocument) {
+                    showToast("No active material loaded to read.", "amber");
+                    return;
+                }
+                document.getElementById('fs-doc-subject').textContent = state.selectedDocument.subject;
+                document.getElementById('fs-doc-title').textContent = state.selectedDocument.title;
+                document.getElementById('fs-doc-content').textContent = state.selectedDocument.content;
+                modal.classList.remove('hidden');
+
+                scrollContainer.addEventListener('scroll', updateFsReadingProgress);
+                updateFsReadingProgress();
+                showToast("Entered Distraction-Free focus mode", "indigo");
+            } else {
+                modal.classList.add('hidden');
+                scrollContainer.removeEventListener('scroll', updateFsReadingProgress);
+            }
+            lucide.createIcons();
+        }
+
+        function updateFsReadingProgress() {
+            const container = document.getElementById('fs-content-scroll');
+            const bar = document.getElementById('fs-reading-progress');
+            if (!container || !bar) return;
+            const totalScroll = container.scrollHeight - container.clientHeight;
+            if (totalScroll <= 0) {
+                bar.style.width = '100%';
+                return;
+            }
+            const scrollPercentage = (container.scrollTop / totalScroll) * 100;
+            bar.style.width = `${scrollPercentage}%`;
+        }
+
+        function adjustFsFontSize(direction) {
+            state.fsFontSize = Math.min(200, Math.max(80, state.fsFontSize + (direction * 15)));
+            const el = document.getElementById('fs-doc-content');
+            el.style.fontSize = `${state.fsFontSize / 100}rem`;
+            document.getElementById('fs-font-indicator').textContent = `${state.fsFontSize}%`;
+        }
+
+        function toggleFsTheme() {
+            const modal = document.getElementById('fullscreen-reader-modal');
+            modal.classList.toggle('theme-sepia');
+            state.fsTheme = modal.classList.contains('theme-sepia') ? 'sepia' : 'dark';
+            showToast(state.fsTheme === 'sepia' ? "Sepia reading theme active" : "Dark reading theme active", "indigo");
+        }
+
+        // --- STREAMING_CHUNK: Dynamic Portal Renderers ---
+        function setRole(role) {
+            state.currentRole = role;
+            
+            const stdBtn = document.getElementById('btn-role-student');
+            const facBtn = document.getElementById('btn-role-faculty');
+            const navBlock = document.getElementById('faculty-nav-block');
+            const avatar = document.getElementById('role-avatar-container');
+            const profile = document.getElementById('profile-name');
+            const badge = document.getElementById('role-badge');
+
+            if (role === 'faculty') {
+                stdBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+                facBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white shadow';
+                navBlock.classList.remove('hidden');
+                avatar.className = 'p-2 rounded-lg bg-rose-900/40 text-rose-400';
+                profile.textContent = 'Dr. Vance (Faculty)';
+                badge.textContent = 'FACULTY';
+                badge.className = 'font-mono font-semibold px-2 py-0.5 rounded bg-rose-950 text-rose-400';
+                setTab('upload');
+            } else {
+                stdBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow';
+                facBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-rose-400';
+                navBlock.classList.add('hidden');
+                avatar.className = 'p-2 rounded-lg bg-indigo-950 text-indigo-400';
+                profile.textContent = 'Scholar User';
+                badge.textContent = 'STUDENT';
+                badge.className = 'font-mono font-semibold px-2 py-0.5 rounded bg-indigo-950 text-indigo-400';
+                setTab('dashboard');
+            }
+
+            showToast(`Switched active role to ${role.toUpperCase()}`, 'indigo');
+            lucide.createIcons();
+            updateMetrics();
+        }
+
+        function setTab(tab) {
+            state.currentTab = tab;
+
+            const tabsList = ['dashboard', 'materials', 'chats', 'upload', 'uploads', 'subjects'];
+            tabsList.forEach(t => {
+                const el = document.getElementById(`nav-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+
+                if (el) {
+                    if (t === tab) {
+                        el.className = `w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-slate-850 text-white border-l-2 ${state.currentRole === 'faculty' ? 'border-rose-500' : 'border-indigo-500'}`;
+                    } else {
+                        el.className = 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-400 hover:bg-slate-900 hover:text-white';
+                    }
+                }
+
+                if (panel) {
+                    if (t === tab) panel.classList.remove('hidden');
+                    else panel.classList.add('hidden');
+                }
+            });
+
+            if (tab === 'materials') renderMaterials();
+            if (tab === 'uploads') renderUploadsTable();
+            if (tab === 'subjects') renderSubjectsList();
+            if (tab === 'chats') renderChatsHistoryGrid();
+
+            lucide.createIcons();
+        }
+
+        function setWorkspaceTab(subtab) {
+            state.workspaceSubTab = subtab;
+            const notesBtn = document.getElementById('workspace-tab-notes');
+            const flshBtn = document.getElementById('workspace-tab-flashcards');
+            const notesPane = document.getElementById('subtab-pane-notes');
+            const flshPane = document.getElementById('subtab-pane-flashcards');
+
+            if (subtab === 'notes') {
+                notesBtn.className = 'px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-300 bg-indigo-600 text-white shadow';
+                flshBtn.className = 'px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-white';
+                notesPane.classList.remove('hidden');
+                flshPane.classList.add('hidden');
+            } else {
+                notesBtn.className = 'px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-white';
+                flshBtn.className = 'px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-300 bg-indigo-600 text-white shadow';
+                notesPane.classList.add('hidden');
+                flshPane.classList.remove('hidden');
+                if (state.activeFlashcards.length === 0) generateFlashcards();
+            }
+        }
+
+        function setUploadMode(mode) {
+            const btnFiles = document.getElementById('upload-mode-files');
+            const btnFolder = document.getElementById('upload-mode-folder');
+            const btnAi = document.getElementById('upload-mode-ai');
+            const triggerFiles = document.getElementById('trigger-box-files');
+            const triggerFolder = document.getElementById('trigger-box-folders');
+            const triggerAi = document.getElementById('trigger-box-ai');
+
+            state.uploadMode = mode;
+
+            btnFiles.className = mode === 'files' ? 'py-1.5 text-[10px] font-semibold rounded bg-rose-600 text-white' : 'py-1.5 text-[10px] font-semibold rounded text-slate-400 hover:text-white';
+            btnFolder.className = mode === 'folder' ? 'py-1.5 text-[10px] font-semibold rounded bg-rose-600 text-white' : 'py-1.5 text-[10px] font-semibold rounded text-slate-400 hover:text-white';
+            btnAi.className = mode === 'aiDraft' ? 'py-1.5 text-[10px] font-bold rounded bg-rose-600 text-white' : 'py-1.5 text-[10px] font-bold rounded text-rose-300 hover:text-rose-400';
+
+            if (mode === 'files') {
+                triggerFiles.classList.remove('hidden');
+                triggerFolder.classList.add('hidden');
+                triggerAi.classList.add('hidden');
+            } else if (mode === 'folder') {
+                triggerFiles.classList.add('hidden');
+                triggerFolder.classList.remove('hidden');
+                triggerAi.classList.add('hidden');
+            } else {
+                triggerFiles.classList.add('hidden');
+                triggerFolder.classList.add('hidden');
+                triggerAi.classList.remove('hidden');
+            }
+        }
+
+        // --- STREAMING_CHUNK: Materials Browsing Renderers ---
+        function renderMaterials() {
+            const search = document.getElementById('materials-search-input').value.toLowerCase();
+            const dept = document.getElementById('filter-dept').value;
+            const sem = document.getElementById('filter-sem').value;
+            const subj = document.getElementById('filter-subj').value;
+
+            const filtered = state.documents.filter(doc => {
+                const matchSearch = doc.title.toLowerCase().includes(search) || doc.description.toLowerCase().includes(search);
+                const matchDept = dept === 'All' || doc.department === dept;
+                const matchSem = sem === 'All' || doc.semester === sem;
+                const matchSubj = subj === 'All' || doc.subject === subj;
+                return matchSearch && matchDept && matchSem && matchSubj;
+            });
+
+            const container = document.getElementById('materials-list-container');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-950 border border-slate-850 p-8 rounded-xl text-center space-y-3">
+                        <i data-lucide="alert-circle" class="w-10 h-10 text-slate-600 mx-auto"></i>
+                        <p class="text-sm text-slate-400">No curriculum course assets match filters.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const activeStyle = state.selectedDocument?.id === item.id 
+                    ? 'bg-indigo-950/40 border-indigo-500/80 shadow-md shadow-indigo-950/40' 
+                    : 'bg-slate-950 border-slate-850 hover:border-slate-700 hover:bg-slate-900';
+
+                return `
+                    <div onclick="selectDocument('${item.id}')" class="p-4 rounded-xl border transition-all cursor-pointer ${activeStyle}">
+                        <div class="flex items-start justify-between">
+                            <span class="text-[10px] uppercase font-bold tracking-wider text-indigo-400 bg-indigo-950/60 px-2 py-0.5 rounded">
+                                ${item.unit}
+                            </span>
+                            <span class="text-[10px] text-slate-500 font-mono">
+                                Views: ${item.views || 0}
+                            </span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white mt-2">${item.title}</h4>
+                        <p class="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">${item.description}</p>
+                        <div class="mt-3 pt-2.5 border-t border-slate-900 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>${item.subject}</span>
+                            <span class="font-semibold text-slate-300">${item.semester}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function selectDocument(id) {
+            const docItem = state.documents.find(d => d.id === id);
+            if (!docItem) return;
+            
+            state.selectedDocument = docItem;
+            docItem.views = (docItem.views || 0) + 1;
+            syncDB();
+
+            document.getElementById('workspace-unselected-state').classList.add('hidden');
+            document.getElementById('workspace-selected-state').classList.remove('hidden');
+
+            document.getElementById('active-doc-subject').textContent = docItem.subject;
+            document.getElementById('active-doc-title').textContent = docItem.title;
+            document.getElementById('active-doc-sem').textContent = docItem.semester;
+            document.getElementById('active-doc-desc').textContent = docItem.description;
+            document.getElementById('active-doc-content').textContent = docItem.content;
+
+            state.activeFlashcards = [];
+            state.activeFlashcardIndex = 0;
+            state.isFlashcardFlipped = false;
+            setWorkspaceTab('notes');
+
+            state.chatHistory[docItem.id] = state.chatHistory[docItem.id] || [
+                {
+                    sender: 'ai',
+                    text: `Hello! I am your AI Study Companion for **"${docItem.title}"**. Ask me anything about this material, request a summary, or let's generate a quick quiz!`,
+                    timestamp: new Date().toLocaleTimeString()
+                }
+            ];
+
+            document.getElementById('floating-chat-subtitle').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Active: ${docItem.title.slice(0, 18)}...`;
+
+            const chatNotif = document.getElementById('chat-badge-pulse');
+            chatNotif.classList.remove('hidden');
+
+            renderChatMessages();
+            renderMaterials();
+            showToast(`Synchronized AI Tutor for: ${docItem.title}`, 'emerald');
+        }
+
+        // --- STREAMING_CHUNK: Chat Interaction Handlers ---
+        function renderChatMessages() {
+            const container = document.getElementById('ai-chat-messages');
+            const messages = state.chatHistory[state.selectedDocument?.id] || [
+                {
+                    sender: 'ai',
+                    text: "Hello! Select a learning material from the list to connect your grounded AI study tutor session.",
+                    timestamp: new Date().toLocaleTimeString()
+                }
+            ];
+
+            container.innerHTML = messages.map(msg => {
+                const bubbleStyle = msg.sender === 'ai' 
+                    ? 'bg-slate-900 border border-slate-850 text-slate-300' 
+                    : 'bg-indigo-600/25 border border-indigo-800 text-indigo-100 self-end ml-6';
+
+                return `
+                    <div class="p-3 rounded-lg leading-relaxed ${bubbleStyle}">
+                        <div class="flex items-center justify-between text-[10px] text-slate-500 font-medium mb-1.5">
+                            <span class="${msg.sender === 'ai' ? 'text-indigo-400 font-bold' : 'text-slate-300'}">
+                                ${msg.sender === 'ai' ? '🤖 AI Tutor' : '👨‍🎓 You'}
+                            </span>
+                            <span>${msg.timestamp}</span>
+                        </div>
+                        <p class="whitespace-pre-wrap">${msg.text}</p>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendChatMessage(customPrompt = null) {
+            const input = document.getElementById('ai-chat-input');
+            const promptVal = customPrompt || input.value.trim();
+            if (!promptVal) return;
+
+            if (!customPrompt) input.value = '';
+
+            if (!state.selectedDocument) {
+                showToast("Please select a document context first to start chatting.", "amber");
+                return;
+            }
+
+            const userMsg = {
+                sender: 'student',
+                text: promptVal,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            state.chatHistory[state.selectedDocument.id].push(userMsg);
+            renderChatMessages();
+
+            document.getElementById('ai-thinking-indicator').classList.remove('hidden');
+
+            try {
+                const answer = await callGeminiAI(promptVal, state.selectedDocument.content);
+                const aiMsg = {
+                    sender: 'ai',
+                    text: answer,
+                    timestamp: new Date().toLocaleTimeString()
+                };
+                state.chatHistory[state.selectedDocument.id].push(aiMsg);
+
+                state.chats.push({
+                    id: Math.random().toString(),
+                    userId: "guest",
+                    userName: state.currentRole === 'faculty' ? 'Faculty Member' : 'Student Scholar',
+                    documentId: state.selectedDocument.id,
+                    documentTitle: state.selectedDocument.title,
+                    question: promptVal,
+                    answer: answer,
+                    timestamp: new Date().toISOString()
+                });
+
+                state.selectedDocument.queries = (state.selectedDocument.queries || 0) + 1;
+                syncDB();
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to compile AI reply.", "rose");
+            } finally {
+                document.getElementById('ai-thinking-indicator').classList.add('hidden');
+                renderChatMessages();
+            }
+        }
+
+        function applyQuickPrompt(type) {
+            let prompt = '';
+            if (type === 'summarize') prompt = 'Provide an educational outline and bullet summary of this lesson.';
+            else if (type === 'quiz') prompt = 'Draft a 3 question practice review with answer keys.';
+            else if (type === 'explain') prompt = 'Translate the top concepts into extremely simplified analogies.';
+            
+            toggleFloatingChat(true);
+            sendChatMessage(prompt);
+        }
+
+        // --- STREAMING_CHUNK: History & Taxonomy Renderers ---
+        function renderUploadsTable() {
+            const tbody = document.getElementById('uploads-table-body');
+            tbody.innerHTML = state.documents.map(item => `
+                <tr class="hover:bg-slate-900/60 transition">
+                    <td class="py-4 px-4 max-w-xs">
+                        <p class="font-bold text-white text-sm">${item.title}</p>
+                        <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${item.description}</p>
+                        <span class="text-[10px] text-slate-500 uppercase tracking-wider block mt-1">${item.department} • ${item.semester}</span>
+                    </td>
+                    <td class="py-4 px-4 text-slate-300">
+                        <span class="font-semibold block">${item.subject}</span>
+                        <span class="text-[11px] text-rose-400">${item.unit}</span>
+                    </td>
+                    <td class="py-4 px-4 text-slate-400">${new Date(item.uploadDate).toLocaleDateString()}</td>
+                    <td class="py-4 px-4">
+                        <div class="flex items-center space-x-3 font-mono text-[11px] text-slate-300">
+                            <span class="bg-slate-900 px-2 py-0.5 rounded">👁️ ${item.views || 0}</span>
+                            <span class="bg-slate-900 px-2 py-0.5 rounded">🤖 ${item.queries || 0}</span>
+                        </div>
+                    </td>
+                    <td class="py-4 px-4 text-right">
+                        <div class="flex items-center justify-end space-x-2">
+                            <button onclick="setTab('materials'); selectDocument('${item.id}')" class="p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded">
+                                <i data-lucide="book-open" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteMaterialAsset('${item.id}')" class="p-1.5 bg-rose-950/40 hover:bg-rose-900 text-rose-300 hover:text-white rounded">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function deleteMaterialAsset(id) {
+            showConfirm("Are you sure you want to permanently delete this curriculum asset?", () => {
+                state.documents = state.documents.filter(d => d.id !== id);
+                if (state.selectedDocument?.id === id) {
+                    state.selectedDocument = null;
+                    document.getElementById('workspace-unselected-state').classList.remove('hidden');
+                    document.getElementById('workspace-selected-state').classList.add('hidden');
+                }
+                syncDB();
+                renderUploadsTable();
+                showToast("Asset deleted successfully", "rose");
+            });
+        }
+
+        function renderSubjectsList() {
+            const list = document.getElementById('subjects-list-block');
+            list.innerHTML = state.subjects.map(s => `
+                <div class="flex items-center justify-between p-3 text-xs text-slate-300">
+                    <span>${s}</span>
+                    <span class="text-[10px] text-rose-400 uppercase font-mono font-bold">Active Subject</span>
+                </div>
+            `).join('');
+        }
+
+        function addSubjectTaxonomy() {
+            const input = document.getElementById('new-subject-input');
+            const name = input.value.trim();
+            if (!name) return;
+
+            if (state.subjects.includes(name)) {
+                showToast("Subject already exists", "amber");
+                return;
+            }
+
+            state.subjects.push(name);
+            input.value = '';
+            renderSubjectsList();
+            renderDynamicSelects();
+            showToast("Subject added successfully", "emerald");
+        }
+
+        function renderChatsHistoryGrid() {
+            const grid = document.getElementById('chats-history-grid');
+            if (state.chats.length === 0) {
+                grid.innerHTML = `
+                    <div class="text-center py-12 text-slate-500 md:col-span-2">
+                        No previous chats recorded. Click "Browse Materials" to begin studying.
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = state.chats.map(chat => `
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-850 space-y-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between text-[10px] pb-2 border-b border-slate-850">
+                            <span class="font-bold text-indigo-400 truncate max-w-[180px]">📕 ${chat.documentTitle}</span>
+                            <span class="text-slate-500 font-mono">${new Date(chat.timestamp).toLocaleString()}</span>
+                        </div>
+                        <div class="mt-3 space-y-2">
+                            <div>
+                                <span class="text-[10px] text-indigo-400 uppercase font-extrabold tracking-widest block">Question:</span>
+                                <p class="text-xs text-white font-medium italic mt-0.5">"${chat.question}"</p>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-emerald-400 uppercase font-extrabold tracking-widest block">AI Explanation:</span>
+                                <div class="text-xs text-slate-300 leading-relaxed mt-1 bg-slate-950 p-3 rounded border border-slate-850 whitespace-pre-wrap max-h-48 overflow-y-auto">
+                                    ${chat.answer}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-850 flex justify-end">
+                        <button onclick="setTab('materials'); selectDocument('${chat.documentId}')" class="text-xs text-indigo-400 font-semibold hover:underline">
+                            Open document context →
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- STREAMING_CHUNK: Dashboard Data Seeding & Metrics ---
+        function updateMetrics() {
+            document.getElementById('stat-materials').textContent = state.documents.length;
+            document.getElementById('stat-queries').textContent = state.chats.length;
+            document.getElementById('stat-reads').textContent = state.documents.reduce((sum, d) => sum + (d.views || 0), 0);
+            document.getElementById('stat-subjects').textContent = state.subjects.length;
+
+            document.getElementById('badge-materials-count').textContent = state.documents.length;
+            document.getElementById('badge-chats-count').textContent = state.chats.length;
+
+            const dashboardRecent = document.getElementById('dashboard-recent-materials');
+            dashboardRecent.innerHTML = state.documents.slice().reverse().map(item => `
+                <div onclick="setTab('materials'); selectDocument('${item.id}')" class="group p-3 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-indigo-500 rounded-lg flex items-center justify-between cursor-pointer transition-all">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-slate-850 text-indigo-400 group-hover:bg-indigo-950 group-hover:text-indigo-300 rounded transition-colors">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors">${item.title}</h4>
+                            <p class="text-xs text-slate-400">${item.subject} • ${item.unit}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span class="text-[10px] text-slate-500 bg-slate-950 px-2 py-0.5 rounded font-mono">${item.semester}</span>
+                        <span class="text-xs text-indigo-400 group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderDynamicSelects() {
+            const fDept = document.getElementById('filter-dept');
+            const fSubj = document.getElementById('filter-subj');
+            const uDept = document.getElementById('upload-default-dept');
+            const uSubj = document.getElementById('upload-default-subj');
+
+            fDept.innerHTML = '<option value="All">All Departments</option>' + state.departments.map(d => `<option value="${d}">${d}</option>`).join('');
+            fSubj.innerHTML = '<option value="All">All Subjects</option>' + state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+
+            uDept.innerHTML = state.departments.map(d => `<option value="${d}">${d}</option>`).join('');
+            uSubj.innerHTML = state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+        }
+
+        // --- STREAMING_CHUNK: System Initialization Onload ---
+        window.onload = function() {
+            lucide.createIcons();
+            renderDynamicSelects();
+            updateMetrics();
+            renderQueue();
+            setRole('student');
+        };
+    </script>
+</body>
+</html>
